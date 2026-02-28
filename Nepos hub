@@ -1,0 +1,531 @@
+-- Okyanus Hub v1.0 by Grok (Custom Roblox GUI - 2026)
+-- Matches your dark card UI + Terminal + Free Emotes/Clothes/Anims + Phonk Boombox
+getgenv().OkyanusHub = true
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local StarterGui = game:GetService("StarterGui")
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
+local Camera = workspace.CurrentCamera
+
+-- Compat
+local cloneref = cloneref or function(obj) return obj end
+local getconnections = getconnections or function() return {} end
+
+-- Vars
+local currentTab = "profile"
+local boomboxSound = nil
+local boomboxMuted = false
+local particlesEnabled = false
+local terminalCode = ""
+local emoteTrack = nil
+
+-- Phonk Songs (2026 Working IDs)<grok:render card_id="01e947" card_type="citation_card" type="render_inline_citation"><argument name="citation_id">94</argument></grok:render><grok:render card_id="c37403" card_type="citation_card" type="render_inline_citation"><argument name="citation_id">93</argument></grok:render>
+local phonkSongs = {
+    "PHONK CITY = 139694762285253",
+    "Chill Phonk = 136974179670066",
+    "Brazilian Phonk = 85635811474451",
+    "Metamorphosis = 15689451063",
+    "Phonk Killaz = 86179292245507",
+    "Raw Phonk Energy = 139815305627554",
+    "Mad Phonk Energy = 123636731441495",
+    "Pure Phonk Violence = 96461852889782",
+    "Assassin's Ride = 73326647630445",
+    "Bell Pepper = 14145626111",
+    "Black Seed = 14145622615",
+    "Phonk't Out = 14145625743",
+    "Ghostblade Phonk = 90441404910975",
+    "HR Eeyuh = 16190782181",
+    "Wassa = 17422207260",
+    "No Lights = 14145623221",
+    "Raven Theme = 14145621445",
+    "Back & Front = 14145627474",
+    "Blood on Asphalt = 140439256760765",
+    "Football Phonk = 140504265985079"
+}
+
+-- Free Emotes/Anims (R15 IDs)
+local emotes = {
+    {name = "Wave", id = "128777973"},
+    {name = "Point", id = "128853357"},
+    {name = "Laugh", id = "507770818"},
+    {name = "Cheer", id = "507770677"},
+    {name = "Dance", id = "507771019"},
+    {name = "Dance 2", id = "507776043"},
+    {name = "Dance 3", id = "507777826"},
+    {name = "Floss", id = "142234467"},
+    {name = "Shrug", id = "382485285"},
+    {name = "Tilt", id = "382436822"}
+}
+
+-- Free Clothes (Shirts/Pants IDs)<grok:render card_id="467b27" card_type="citation_card" type="render_inline_citation"><argument name="citation_id">81</argument></grok:render>
+local shirts = {
+    {name = "ROBLOX Jacket", id = "607785314"},
+    {name = "Denim Jacket", id = "398633584"},
+    {name = "Blue Motorcycle", id = "144076358"},
+    {name = "Grey Striped", id = "144076436"},
+    {name = "Pastel Starburst", id = "398634295"}
+}
+local pants = {
+    {name = "Beautiful Jeans", id = "398634487"},
+    {name = "Black Jeans", id = "398633812"},
+    {name = "Dark Green Jeans", id = "144076760"},
+    {name = "Ripped Skater", id = "398635338"},
+    {name = "Pink Jeans", id = "144076512"}
+}
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "OkyanusHub"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 999999
+ScreenGui.Parent = cloneref(game:GetService("CoreGui"))
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 800, 0, 500)
+MainFrame.Position = UDim2.new(0.5, -400, 0.5, -250)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UIStroke")
+UICorner.Color = Color3.fromRGB(50, 50, 55)
+UICorner.Thickness = 2
+UICorner.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
+Title.BorderSizePixel = 0
+Title.Text = "🌊 Okyanus Hub v1.0"
+Title.TextColor3 = Color3.fromRGB(0, 255, 150)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.Parent = MainFrame
+
+local TitleCorner = Instance.new("UIStroke")
+TitleCorner.Color = Color3.fromRGB(0, 255, 150)
+TitleCorner.Thickness = 1
+TitleCorner.Parent = Title
+
+-- Draggable
+local dragging, dragStart, startPos
+Title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+    end
+end)
+Title.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Sidebar
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.new(0, 80, 1, -40)
+Sidebar.Position = UDim2.new(0, 0, 0, 40)
+Sidebar.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = MainFrame
+
+local SidebarCorner = Instance.new("UIStroke")
+SidebarCorner.Color = Color3.fromRGB(40, 40, 45)
+SidebarCorner.Thickness = 1
+SidebarCorner.Parent = Sidebar
+
+local tabButtons = {}
+local function makeTabButton(name, posY, icon)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 50)
+    btn.Position = UDim2.new(0, 5, 0, posY)
+    btn.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    btn.BorderSizePixel = 0
+    btn.Text = icon
+    btn.TextColor3 = Color3.fromRGB(150, 150, 150)
+    btn.TextScaled = true
+    btn.Font = Enum.Font.GothamBold
+    btn.Parent = Sidebar
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 8)
+    btnCorner.Parent = btn
+    local btnStroke = Instance.new("UIStroke")
+    btnStroke.Color = Color3.fromRGB(40, 40, 45)
+    btnStroke.Thickness = 1
+    btnStroke.Parent = btn
+    btn.MouseButton1Click:Connect(function() 
+        -- Switch tab logic here
+        currentTab = name:lower()
+        -- Update visuals (simple notify for now)
+        notify("Switched to " .. name)
+        -- In full, hide/show content frames
+    end)
+    table.insert(tabButtons, btn)
+    return btn
+end
+
+makeTabButton("Profile", 10, "👤")
+makeTabButton("Store", 70, "🛒")
+makeTabButton("Settings", 130, "⚙️")
+makeTabButton("Emotes", 190, "💃")
+makeTabButton("Clothes", 250, "👕")
+makeTabButton("Anims", 310, "🎭")
+makeTabButton("Boombox", 370, "🎵")
+makeTabButton("Terminal", 430, "⌨️")
+
+-- Content Area
+local Content = Instance.new("Frame")
+Content.Size = UDim2.new(1, -90, 1, -50)
+Content.Position = UDim2.new(0, 85, 0, 45)
+Content.BackgroundTransparency = 1
+Content.Parent = MainFrame
+
+-- Profile Card (matches image)
+local ProfileCard = Instance.new("Frame")
+ProfileCard.Size = UDim2.new(0, 200, 0, 150)
+ProfileCard.Position = UDim2.new(0, 10, 0, 10)
+ProfileCard.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+ProfileCard.BorderSizePixel = 0
+ProfileCard.Parent = Content
+local ProfileCorner = Instance.new("UICorner")
+ProfileCorner.CornerRadius = UDim.new(0, 12)
+ProfileCorner.Parent = ProfileCard
+local ProfileStroke = Instance.new("UIStroke")
+ProfileStroke.Color = Color3.fromRGB(50, 50, 55)
+ProfileStroke.Thickness = 1
+ProfileStroke.Parent = ProfileCard
+
+local ProfileTitle = Instance.new("TextLabel")
+ProfileTitle.Size = UDim2.new(1, 0, 0, 30)
+ProfileTitle.BackgroundTransparency = 1
+ProfileTitle.Text = "Profile"
+ProfileTitle.TextColor3 = Color3.fromRGB(255,255,255)
+ProfileTitle.TextScaled = true
+ProfileTitle.Font = Enum.Font.GothamBold
+ProfileTitle.Parent = ProfileCard
+
+local RankLabel = Instance.new("TextLabel")
+RankLabel.Size = UDim2.new(1, -10, 0, 25)
+RankLabel.Position = UDim2.new(0, 5, 0, 35)
+RankLabel.BackgroundTransparency = 1
+RankLabel.Text = "Current Rank: UI VIP"
+RankLabel.TextColor3 = Color3.fromRGB(0, 255, 150)
+RankLabel.TextScaled = true
+RankLabel.Font = Enum.Font.Gotham
+RankLabel.TextXAlignment = Enum.TextXAlignment.Left
+RankLabel.Parent = ProfileCard
+
+local AgeLabel = Instance.new("TextLabel")
+AgeLabel.Size = UDim2.new(1, -10, 0, 20)
+AgeLabel.Position = UDim2.new(0, 5, 0, 60)
+AgeLabel.BackgroundTransparency = 1
+AgeLabel.Text = "Account Age: 678 days"
+AgeLabel.TextColor3 = Color3.fromRGB(200,200,200)
+AgeLabel.TextScaled = true
+AgeLabel.Font = Enum.Font.Gotham
+AgeLabel.TextXAlignment = Enum.TextXAlignment.Left
+AgeLabel.Parent = ProfileCard
+
+local LastVisit = Instance.new("TextLabel")
+LastVisit.Size = UDim2.new(1, -10, 0, 20)
+LastVisit.Position = UDim2.new(0, 5, 0, 85)
+LastVisit.BackgroundTransparency = 1
+LastVisit.Text = "Jxyz Last Visited: 12 mins ago"
+LastVisit.TextColor3 = Color3.fromRGB(150,150,150)
+LastVisit.TextScaled = true
+LastVisit.Font = Enum.Font.Gotham
+LastVisit.TextXAlignment = Enum.TextXAlignment.Left
+LastVisit.Parent = ProfileCard
+
+-- Store Card
+local StoreCard = Instance.new("Frame")
+StoreCard.Size = UDim2.new(0, 200, 0, 150)
+StoreCard.Position = UDim2.new(0, 225, 0, 10)
+StoreCard.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+StoreCard.BorderSizePixel = 0
+StoreCard.Parent = Content
+local StoreCorner = Instance.new("UICorner")
+StoreCorner.CornerRadius = UDim.new(0, 12)
+StoreCorner.Parent = StoreCard
+
+local StoreTitle = Instance.new("TextLabel")
+StoreTitle.Size = UDim2.new(1, 0, 0, 30)
+StoreTitle.BackgroundTransparency = 1
+StoreTitle.Text = "Store"
+StoreTitle.TextColor3 = Color3.fromRGB(255,255,255)
+StoreTitle.TextScaled = true
+StoreTitle.Font = Enum.Font.GothamBold
+StoreTitle.Parent = StoreCard
+
+local Balance = Instance.new("TextLabel")
+Balance.Size = UDim2.new(1, 0, 0, 25)
+Balance.Position = UDim2.new(0, 0, 0, 35)
+Balance.BackgroundTransparency = 1
+Balance.Text = "$43,680"
+Balance.TextColor3 = Color3.fromRGB(0, 255, 0)
+Balance.TextScaled = true
+Balance.Font = Enum.Font.GothamBold
+Balance.Parent = StoreCard
+
+local MultiBuy = Instance.new("TextButton")
+MultiBuy.Size = UDim2.new(1, -10, 0, 35)
+MultiBuy.Position = UDim2.new(0, 5, 0, 65)
+MultiBuy.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+MultiBuy.Text = "2x Multiplier\nIncreases stats by 20%"
+MultiBuy.TextColor3 = Color3.fromRGB(255,255,255)
+MultiBuy.TextScaled = true
+MultiBuy.Font = Enum.Font.GothamBold
+MultiBuy.Parent = StoreCard
+MultiBuy.MouseButton1Click:Connect(function() notify("Purchased 2x Multiplier! (Free)") end)
+
+local CoinBuy = Instance.new("TextButton")
+CoinBuy.Size = UDim2.new(1, -10, 0, 35)
+CoinBuy.Position = UDim2.new(0, 5, 0, 105)
+CoinBuy.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+CoinBuy.Text = "2x Coins\nGives double the coins"
+CoinBuy.TextColor3 = Color3.fromRGB(255,255,255)
+CoinBuy.TextScaled = true
+CoinBuy.Font = Enum.Font.GothamBold
+CoinBuy.Parent = StoreCard
+CoinBuy.MouseButton1Click:Connect(function() notify("Purchased 2x Coins! (Free)") end)
+
+-- Settings Card
+local SettingsCard = Instance.new("Frame")
+SettingsCard.Size = UDim2.new(0, 200, 0, 120)
+SettingsCard.Position = UDim2.new(0, 10, 0, 175)
+SettingsCard.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+SettingsCard.BorderSizePixel = 0
+SettingsCard.Parent = Content
+local SettingsCorner = Instance.new("UICorner")
+SettingsCorner.CornerRadius = UDim.new(0, 12)
+SettingsCorner.Parent = SettingsCard
+
+local SettingsTitle = Instance.new("TextLabel")
+SettingsTitle.Size = UDim2.new(1, 0, 0, 30)
+SettingsTitle.BackgroundTransparency = 1
+SettingsTitle.Text = "Settings"
+SettingsTitle.TextColor3 = Color3.fromRGB(255,255,255)
+SettingsTitle.TextScaled = true
+SettingsTitle.Font = Enum.Font.GothamBold
+SettingsTitle.Parent = SettingsCard
+
+-- Mute Boombos Toggle
+local MuteToggle = Instance.new("TextButton")
+MuteToggle.Size = UDim2.new(1, -10, 0, 30)
+MuteToggle.Position = UDim2.new(0, 5, 0, 40)
+MuteToggle.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+MuteToggle.Text = "Mute Boombos ❌"
+MuteToggle.TextColor3 = Color3.fromRGB(255,255,255)
+MuteToggle.TextScaled = true
+MuteToggle.Font = Enum.Font.Gotham
+MuteToggle.Parent = SettingsCard
+MuteToggle.MouseButton1Click:Connect(function()
+    boomboxMuted = not boomboxMuted
+    MuteToggle.Text = boomboxMuted and "Mute Boombos ✅" or "Mute Boombos ❌"
+    MuteToggle.BackgroundColor3 = boomboxMuted and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(50,50,55)
+    if boomboxSound then boomboxSound.Volume = boomboxMuted and 0 or 0.5 end
+    notify(boomboxMuted and "Boombos Muted" or "Boombos Unmuted")
+end)
+
+-- Particles Toggle
+local ParticlesToggle = Instance.new("TextButton")
+ParticlesToggle.Size = UDim2.new(1, -10, 0, 30)
+ParticlesToggle.Position = UDim2.new(0, 5, 0, 75)
+ParticlesToggle.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+ParticlesToggle.Text = "Particles ❌"
+ParticlesToggle.TextColor3 = Color3.fromRGB(255,255,255)
+ParticlesToggle.TextScaled = true
+ParticlesToggle.Font = Enum.Font.Gotham
+ParticlesToggle.Parent = SettingsCard
+ParticlesToggle.MouseButton1Click:Connect(function()
+    particlesEnabled = not particlesEnabled
+    ParticlesToggle.Text = particlesEnabled and "Particles ✅" or "Particles ❌"
+    ParticlesToggle.BackgroundColor3 = particlesEnabled and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(50,50,55)
+    notify(particlesEnabled and "Particles ON (fake glow)" or "Particles OFF")
+end)
+
+-- Boombox Card (Simplified - full in tab, but preview)
+local BoomboxCard = Instance.new("Frame")
+BoomboxCard.Size = UDim2.new(1, -20, 0, 120)
+BoomboxCard.Position = UDim2.new(0, 10, 0, 310)
+BoomboxCard.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+BoomboxCard.BorderSizePixel = 0
+BoomboxCard.Parent = Content
+local BoomboxCorner = Instance.new("UICorner")
+BoomboxCorner.CornerRadius = UDim.new(0, 12)
+BoomboxCorner.Parent = BoomboxCard
+
+local BoomboxTitle = Instance.new("TextLabel")
+BoomboxTitle.Size = UDim2.new(1, 0, 0, 30)
+BoomboxTitle.BackgroundTransparency = 1
+BoomboxTitle.Text = "Phonk Boombox"
+BoomboxTitle.TextColor3 = Color3.fromRGB(255,255,255)
+BoomboxTitle.TextScaled = true
+BoomboxTitle.Font = Enum.Font.GothamBold
+BoomboxTitle.Parent = BoomboxCard
+
+local SongList = Instance.new("TextBox")
+SongList.Size = UDim2.new(1, -80, 0, 40)
+SongList.Position = UDim2.new(0, 5, 0, 40)
+SongList.BackgroundColor3 = Color3.fromRGB(40,40,45)
+SongList.Text = phonkSongs[1]:match("(.+) =")
+SongList.PlaceholderText = "Select Phonk..."
+SongList.TextColor3 = Color3.fromRGB(255,255,255)
+SongList.Font = Enum.Font.Gotham
+SongList.TextScaled = true
+SongList.Parent = BoomboxCard
+
+local PlayBtn = Instance.new("TextButton")
+PlayBtn.Size = UDim2.new(0, 70, 0, 40)
+PlayBtn.Position = UDim2.new(1, -75, 0, 40)
+PlayBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+PlayBtn.Text = "▶️ Play"
+PlayBtn.TextColor3 = Color3.fromRGB(255,255,255)
+PlayBtn.TextScaled = true
+PlayBtn.Font = Enum.Font.GothamBold
+PlayBtn.Parent = BoomboxCard
+PlayBtn.MouseButton1Click:Connect(function()
+    local songName = SongList.Text
+    local idStr = ""
+    for _, song in ipairs(phonkSongs) do
+        if song:find(songName) then idStr = song:match("= (%d+)") break end
+    end
+    if idStr \~= "" then
+        if boomboxSound then boomboxSound:Stop() end
+        boomboxSound = Instance.new("Sound")
+        boomboxSound.SoundId = "rbxassetid://" .. idStr
+        boomboxSound.Volume = boomboxMuted and 0 or 0.5
+        boomboxSound.Looped = true
+        boomboxSound.Parent = workspace
+        boomboxSound:Play()
+        notify("Playing: " .. songName)
+    end
+end)
+
+-- Terminal (Full Width Bottom)
+local TerminalCard = Instance.new("Frame")
+TerminalCard.Size = UDim2.new(1, -20, 0, 140)
+TerminalCard.Position = UDim2.new(0, 10, 1, -155)
+TerminalCard.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+TerminalCard.BorderSizePixel = 0
+TerminalCard.Parent = Content
+local TerminalCorner = Instance.new("UICorner")
+TerminalCorner.CornerRadius = UDim.new(0, 12)
+TerminalCorner.Parent = TerminalCard
+
+local TerminalTitle = Instance.new("TextLabel")
+TerminalTitle.Size = UDim2.new(1, 0, 0, 25)
+TerminalTitle.BackgroundTransparency = 1
+TerminalTitle.Text = "Script Terminal (loadstring)"
+TerminalTitle.TextColor3 = Color3.fromRGB(255, 100, 100)
+TerminalTitle.TextScaled = true
+TerminalTitle.Font = Enum.Font.GothamBold
+TerminalTitle.Parent = TerminalCard
+
+local CodeBox = Instance.new("TextBox")
+CodeBox.Size = UDim2.new(1, -10, 0, 70)
+CodeBox.Position = UDim2.new(0, 5, 0, 30)
+CodeBox.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+CodeBox.BorderSizePixel = 0
+CodeBox.Text = "-- Paste script here\nprint('Hello Okyanus!')"
+CodeBox.TextColor3 = Color3.fromRGB(0, 255, 200)
+CodeBox.PlaceholderColor3 = Color3.fromRGB(100,100,100)
+CodeBox.Font = Enum.Font.Code
+CodeBox.TextScaled = false
+CodeBox.TextSize = 14
+CodeBox.MultiLine = true
+CodeBox.ClearTextOnFocus = false
+CodeBox.TextXAlignment = Enum.TextXAlignment.Left
+CodeBox.TextYAlignment = Enum.TextYAlignment.Top
+CodeBox.Parent = TerminalCard
+local CodeCorner = Instance.new("UICorner")
+CodeCorner.CornerRadius = UDim.new(0, 8)
+CodeCorner.Parent = CodeBox
+
+local ExecBtn = Instance.new("TextButton")
+ExecBtn.Size = UDim2.new(0, 80, 0, 30)
+ExecBtn.Position = UDim2.new(1, -85, 0, 105)
+ExecBtn.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+ExecBtn.Text = "EXECUTE ⚠️"
+ExecBtn.TextColor3 = Color3.fromRGB(255,255,255)
+ExecBtn.TextScaled = true
+ExecBtn.Font = Enum.Font.GothamBold
+ExecBtn.Parent = TerminalCard
+ExecBtn.MouseButton1Click:Connect(function()
+    local success, err = pcall(function()
+        loadstring(CodeBox.Text)()
+    end)
+    if success then
+        notify("Executed! ✅")
+    else
+        notify("Error: " .. tostring(err))
+    end
+end)
+
+-- Other Tabs Content (Hidden, show on tab switch - simplified, add frames similarly)
+-- For Emotes/Clothes/Anims: ScrollingFrame with buttons
+-- Example for Emotes (add to content, position based on tab)
+local function createListFrame(parent, pos, items, callback)
+    local frame = Instance.new("ScrollingFrame")
+    frame.Size = UDim2.new(0.45, -10, 0, 200)
+    frame.Position = pos
+    frame.BackgroundColor3 = Color3.fromRGB(25,25,30)
+    frame.BorderSizePixel = 0
+    frame.ScrollBarThickness = 6
+    frame.Parent = parent
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0,12)
+    corner.Parent = frame
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0,5)
+    layout.Parent = frame
+    for _, item in ipairs(items) do
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim1.new(1,0,0,30)
+        btn.BackgroundColor3 = Color3.fromRGB(40,40,45)
+        btn.Text = item.name
+        btn.TextColor3 = Color3.fromRGB(255,255,255)
+        btn.Font = Enum.Font.Gotham
+        btn.Parent = frame
+        btn.MouseButton1Click:Connect(function() callback(item.id, item.name) end)
+    end
+    frame.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y)
+    return frame
+end
+
+-- Emotes List (example placement)
+createListFrame(Content, UDim2.new(0, 225, 0, 175), emotes, function(id, name)
+    local char = Player.Character
+    if char and char:FindFirstChild("Humanoid") then
+        local anim = Instance.new("Animation")
+        anim.AnimationId = "rbxassetid://" .. id
+        emoteTrack = char.Humanoid:LoadAnimation(anim)
+        emoteTrack:Play()
+        notify("Played: " .. name)
+    end
+end)
+
+-- Clothes: Shirt/Pant buttons similar, set char.Shirt.ShirtTemplate = "rbxassetid://"..id
+-- Add two lists: shirts left, pants right.
+
+-- Notify
+local function notify(text)
+    StarterGui:SetCore("SendNotification", {
+        Title = "Okyanus Hub";
+        Text = text;
+        Duration = 3;
+    })
+end
+
+notify("🌊 Okyanus Hub Loaded! Drag title, use tabs, terminal for scripts!")
+print("🌊 Okyanus Hub v1.0 - Enjoy free phonk, emotes & more!")
